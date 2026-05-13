@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>AinaDara — Notes</title>
+  <link>https://ainadara.com/notes/</link>
+  <atom:link href="https://ainadara.com/notes/feed.xml" rel="self" type="application/rss+xml" />
+  <description>Working notes on pharmacotherapy, vibe coding, finance, and whatever else has my attention.</description>
+  <language>en-us</language>
+  <lastBuildDate>Mon, 11 May 2026 14:41:27 +0000</lastBuildDate>
+  <managingEditor>hello@ainadara.com (Olaiya Aina)</managingEditor>
+  <item>
+    <title>Starting these notes</title>
+    <link>https://ainadara.com/notes/?n=2026-05-10-starting-these-notes.md</link>
+    <guid isPermaLink="true">https://ainadara.com/notes/?n=2026-05-10-starting-these-notes.md</guid>
+    <pubDate>Sun, 10 May 2026 00:00:00 +0000</pubDate>
+    <category>meta</category>
+    <category>learning</category>
+    <category>vibe-coding</category>
+    <description>First note. Quiet start. Most of what ends up here is going to be working thinking — half-formed ideas, observations from clinic, things I'm picking up while building the AinaDara tools, the occasional rabbit hole into pharmacokinetics or finance or whatever else has my attention. Written for me first. Published because why not. What I'm trying to do here The goal is layered learning. Not a polish…</description>
+  </item>
+  <item>
+    <title>Vibe coding with rigor</title>
+    <link>https://ainadara.com/notes/?n=2026-05-08-vibe-coding-with-rigor.md</link>
+    <guid isPermaLink="true">https://ainadara.com/notes/?n=2026-05-08-vibe-coding-with-rigor.md</guid>
+    <pubDate>Fri, 08 May 2026 00:00:00 +0000</pubDate>
+    <category>vibe-coding</category>
+    <category>learning</category>
+    <category>reflection</category>
+    <description>Spent the weekend pushing on the vancomycin tool — specifically the AUC calculation path with the trough-AUC divergence cases. Three observations stand out. The validation suite is the difference Before I built the 540-patient validation suite, I had no idea what the tool was actually doing in the edge cases. The math looked right. The implementation looked right. But I couldn't tell whether the a…</description>
+  </item>
+  <item>
+    <title>BCPS thinking</title>
+    <link>https://ainadara.com/notes/?n=2026-05-05-bcps-thinking.md</link>
+    <guid isPermaLink="true">https://ainadara.com/notes/?n=2026-05-05-bcps-thinking.md</guid>
+    <pubDate>Tue, 05 May 2026 00:00:00 +0000</pubDate>
+    <category>bcps</category>
+    <category>learning</category>
+    <category>pharmacotherapy</category>
+    <description>The exam isn't really about facts. It's about patterns of reasoning. A few things I want the learning hub to teach: - How to recognize the type of case before you start solving it - Where the questions are trying to trick you (almost always: timing, sequencing, edge contraindications) - The high-yield patterns that show up across drug classes — drug interactions, monitoring parameters, dose adjust…</description>
+  </item>
+</channel>
+</rss>

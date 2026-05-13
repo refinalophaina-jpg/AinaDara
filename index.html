@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AinaDara — Clinical pharmacy, in code. Tools, learning material, working notes.</title>
+  <meta name="description" content="A clinical pharmacy workshop. Therapeutic drug monitoring calculators, a BCPS learning hub, an LLM-assisted ICU reasoning layer, and working notes — by Olaiya Aina, PharmD." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="alternate" type="application/rss+xml" title="AinaDara — Notes" href="./notes/feed.xml" />
+
+  <!-- Theme init — synchronous, prevents FOUC on dark-mode users -->
+  <script>
+    (function() {
+      try {
+        const stored = localStorage.getItem('ainadara-theme');
+        if (stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* ============================================================
+       AinaDara — design tokens extracted directly from the logo
+       ============================================================ */
+    :root {
+      --paper:        #faf5ed;   /* page background — lighter cream, more air */
+      --paper-deep:   #f2ecdf;   /* subtle contrast surfaces */
+      --paper-edge:   #e8e0d0;   /* borders, fine rules */
+      --ink:          #2d3428;   /* primary text — deep forest */
+      --ink-soft:     #5a6151;   /* secondary text */
+      --ink-faint:    #8a8e80;   /* tertiary / metadata */
+
+      --terracotta:   #cc785c;   /* primary accent — softer warm coral */
+      --terracotta-q: #e0a98c;   /* quieter coral */
+      --purple:       #4a3d7a;   /* the rays */
+      --moss:         #4a5c28;   /* the waves */
+
+      --rule:         rgba(45, 52, 40, 0.10);
+
+      --measure:      62ch;
+      --gutter:       clamp(1.5rem, 4vw, 3.5rem);
+    }
+
+    /* ============================================================
+       Dark theme — warm, low-glare
+       ============================================================ */
+    :root[data-theme="dark"] {
+      --paper:        #1c1815;
+      --paper-deep:   #252119;
+      --paper-edge:   #322d24;
+      --ink:          #ece4d2;
+      --ink-soft:     #b8af9d;
+      --ink-faint:    #7d7666;
+      --terracotta:   #d88a6e;
+      --terracotta-q: #b56e54;
+      --purple:       #8e7dc8;
+      --moss:         #9aad68;
+      --rule:         rgba(236, 228, 210, 0.10);
+    }
+
+    /* SVG color overrides — logo/glyphs use hardcoded hex */
+    [data-theme="dark"] svg [stroke="#cc785c"] { stroke: var(--terracotta); }
+    [data-theme="dark"] svg [fill="#cc785c"]   { fill:   var(--terracotta); }
+    [data-theme="dark"] svg [stroke="#4a3d7a"] { stroke: var(--purple); }
+    [data-theme="dark"] svg [fill="#4a3d7a"]   { fill:   var(--purple); }
+    [data-theme="dark"] svg [stroke="#4a5c28"] { stroke: var(--moss); }
+    [data-theme="dark"] svg [stroke="#2d3428"] { stroke: var(--ink-soft); }
+    [data-theme="dark"] svg [fill="#ede8dd"]   { fill:   var(--paper-deep); }
+
+    /* Smooth theme transitions (only when toggling) */
+    .theme-transitioning,
+    .theme-transitioning *,
+    .theme-transitioning *::before,
+    .theme-transitioning *::after {
+      transition: background-color 0.3s ease,
+                  color 0.3s ease,
+                  border-color 0.3s ease,
+                  fill 0.3s ease,
+                  stroke 0.3s ease !important;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Outfit', system-ui, sans-serif;
+      font-weight: 300;
+      font-size: 17px;
+      line-height: 1.6;
+      letter-spacing: 0.005em;
+      min-height: 100vh;
+
+      /* Paper texture — layered radial washes for warmth, not flat */
+      background-image:
+        radial-gradient(ellipse 1200px 800px at 15% 10%, rgba(204, 120, 92, 0.05), transparent 60%),
+        radial-gradient(ellipse 900px 700px at 85% 70%, rgba(74, 61, 122, 0.03), transparent 60%),
+        radial-gradient(ellipse 800px 600px at 50% 100%, rgba(74, 92, 40, 0.025), transparent 60%);
+      background-attachment: fixed;
+    }
+
+    [data-theme="dark"] body {
+      background-image:
+        radial-gradient(ellipse 1200px 800px at 15% 10%, rgba(216, 138, 110, 0.08), transparent 60%),
+        radial-gradient(ellipse 900px 700px at 85% 70%, rgba(142, 125, 200, 0.06), transparent 60%),
+        radial-gradient(ellipse 800px 600px at 50% 100%, rgba(154, 173, 104, 0.04), transparent 60%);
+    }
+
+    [data-theme="dark"] .noise-grain {
+      opacity: 0.04;
+      mix-blend-mode: screen;
+    }
+
+    ::selection { background: var(--terracotta); color: var(--paper); }
+
+    /* ============================================================
+       Paper grain — fixed SVG noise overlay for tactile texture
+       ============================================================ */
+    .noise-grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.07;
+      mix-blend-mode: multiply;
+    }
+
+    /* ============================================================
+       Section ornaments — the logo's wave motif as page punctuation
+       ============================================================ */
+    .ornament {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: clamp(2.5rem, 5vw, 4rem) 0;
+      color: var(--terracotta);
+    }
+    .ornament svg {
+      width: clamp(72px, 8vw, 96px);
+      height: auto;
+      display: block;
+    }
+
+    /* ============================================================
+       Layout
+       ============================================================ */
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    /* ============================================================
+       Header
+       ============================================================ */
+    header {
+      padding-top: 2rem;
+      padding-bottom: 1rem;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+    .mark {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .mark-svg {
+      width: 32px;
+      height: 32px;
+    }
+    .mark-text {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.01em;
+    }
+    .mark-text .light { font-weight: 400; }
+    .mark-text .bold  { font-weight: 400; font-style: italic; }
+
+    nav ul {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+    nav a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.2s ease;
+      position: relative;
+    }
+    nav a:hover { color: var(--terracotta); }
+    nav a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -6px;
+      height: 1px;
+      background: var(--terracotta);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    nav a:hover::after { transform: scaleX(1); }
+
+    /* Header controls group + theme toggle */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .theme-toggle {
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 0;
+      cursor: pointer;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s ease, border-color 0.2s ease;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .theme-toggle:hover {
+      color: var(--terracotta);
+      border-color: var(--terracotta-q);
+    }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .theme-icon-light { display: none; }
+    .theme-icon-dark  { display: block; }
+    [data-theme="dark"] .theme-icon-light { display: block; }
+    [data-theme="dark"] .theme-icon-dark  { display: none; }
+
+    /* ============================================================
+       Hero — asymmetric, logo as anchor
+       ============================================================ */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: clamp(2rem, 6vw, 5rem);
+      align-items: center;
+      padding: clamp(4rem, 9vw, 7rem) 0 clamp(3rem, 6vw, 5rem);
+    }
+
+    .hero-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      margin-bottom: 1.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: var(--terracotta);
+    }
+
+    .hero h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.6rem, 5.5vw, 4.5rem);
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin-bottom: 1.75rem;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: var(--terracotta);
+    }
+
+    .hero-lede {
+      font-size: 1.15rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      max-width: 36ch;
+      font-weight: 300;
+    }
+
+    .hero-logo {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .hero-logo svg {
+      width: 100%;
+      max-width: 460px;
+      height: auto;
+    }
+
+    /* ============================================================
+       Philosophy / brand meaning section
+       ============================================================ */
+    .philosophy {
+      padding: clamp(4rem, 8vw, 7rem) 0;
+      border-top: 1px solid var(--rule);
+      position: relative;
+    }
+    .philosophy-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: clamp(2rem, 6vw, 5rem);
+      align-items: start;
+    }
+    .philosophy-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      padding-top: 0.6rem;
+    }
+    .philosophy-body p {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+      line-height: 1.4;
+      color: var(--ink);
+      max-width: 32ch;
+    }
+    .philosophy-body p + p {
+      margin-top: 1.5rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 300;
+      line-height: 1.65;
+      color: var(--ink-soft);
+      max-width: 56ch;
+    }
+    .philosophy-body .etymology {
+      font-style: italic;
+      color: var(--terracotta);
+    }
+
+    /* ============================================================
+       Now / Currently strip — quiet personal status
+       ============================================================ */
+    .now {
+      padding: clamp(2rem, 4vw, 3rem) 0;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+    }
+    .now-inner {
+      display: grid;
+      grid-template-columns: 1fr 3fr;
+      gap: clamp(1.5rem, 4vw, 4rem);
+      align-items: baseline;
+    }
+    .now-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .now-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      display: inline-block;
+      box-shadow: 0 0 0 0 rgba(184, 74, 46, 0.5);
+      animation: pulse 2.4s ease-out infinite;
+    }
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(204, 120, 92, 0.5); }
+      70%  { box-shadow: 0 0 0 10px rgba(204, 120, 92, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(204, 120, 92, 0); }
+    }
+    .now-text {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      font-style: italic;
+      max-width: 56ch;
+    }
+    @media (max-width: 820px) {
+      .now-inner { grid-template-columns: 1fr; gap: 0.75rem; }
+    }
+
+    /* ============================================================
+       Projects grid — four cards, each with its own glyph
+       ============================================================ */
+    .projects {
+      padding: clamp(3rem, 6vw, 5rem) 0 clamp(5rem, 9vw, 8rem);
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 2rem;
+      margin-bottom: clamp(2.5rem, 5vw, 4rem);
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .section-head h2 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      letter-spacing: -0.005em;
+    }
+    .section-head .count {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(1.5rem, 3vw, 2.5rem);
+    }
+
+    .project {
+      background: var(--paper-deep);
+      border: 1px solid var(--paper-edge);
+      border-radius: 4px;
+      padding: clamp(1.75rem, 3vw, 2.5rem);
+      text-decoration: none;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      min-height: 280px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+    }
+    .project:hover {
+      transform: translateY(-3px);
+      border-color: var(--terracotta-q);
+      background: #f6f0e3;
+    }
+    [data-theme="dark"] .project:hover {
+      background: #2c2820;
+    }
+    .project::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: var(--terracotta);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .project:hover::after { transform: scaleX(1); }
+
+    .project-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .project-glyph {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .project-status {
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .project-status.live {
+      color: var(--moss);
+      border-color: rgba(74, 92, 40, 0.3);
+    }
+    [data-theme="dark"] .project-status.live {
+      border-color: rgba(154, 173, 104, 0.35);
+    }
+    .project-status.live::before {
+      content: '●';
+      margin-right: 0.4rem;
+      font-size: 0.6em;
+      vertical-align: middle;
+    }
+
+    .project-title {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: 1.6rem;
+      line-height: 1.2;
+      margin-top: 0.5rem;
+    }
+    .project-desc {
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin-top: auto;
+    }
+    .project-arrow {
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .project-arrow .arrow {
+      transition: transform 0.3s ease;
+      display: inline-block;
+    }
+    .project:hover .project-arrow .arrow {
+      transform: translateX(4px);
+    }
+
+    /* ============================================================
+       Footer
+       ============================================================ */
+    footer {
+      border-top: 1px solid var(--rule);
+      padding: 3rem 0 4rem;
+      margin-top: clamp(3rem, 6vw, 5rem);
+    }
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .footer-mark {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 1rem;
+      color: var(--ink-soft);
+    }
+    .footer-meta {
+      font-size: 0.82rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.04em;
+    }
+
+    /* ============================================================
+       Stagger reveal on load
+       ============================================================ */
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reveal {
+      opacity: 0;
+      animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    }
+    .reveal-1 { animation-delay: 0.05s; }
+    .reveal-2 { animation-delay: 0.2s;  }
+    .reveal-3 { animation-delay: 0.35s; }
+    .reveal-4 { animation-delay: 0.5s;  }
+
+    /* ============================================================
+       Responsive
+       ============================================================ */
+    @media (max-width: 820px) {
+      nav ul { gap: 1.25rem; }
+      nav a  { font-size: 0.8rem; }
+      .hero { grid-template-columns: 1fr; gap: 2.5rem; }
+      .hero-logo { order: -1; max-width: 320px; margin: 0 auto; }
+      .philosophy-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+      .project-grid { grid-template-columns: 1fr; }
+      .section-head { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+    }
+    @media (max-width: 500px) {
+      nav ul { display: none; }  /* will revisit with a proper mobile nav */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Paper grain — procedural SVG noise, fixed overlay -->
+  <svg class="noise-grain" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <filter id="paper-noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0.18
+                             0 0 0 0 0.21
+                             0 0 0 0 0.16
+                             0 0 0 0.8 0"/>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#paper-noise)"/>
+  </svg>
+
+  <div class="shell">
+
+    <!-- ============================================================
+         HEADER
+         ============================================================ -->
+    <header class="reveal reveal-1">
+      <div class="header-row">
+        <a class="mark" href="/" aria-label="AinaDara home">
+          <!-- Miniature logo mark: circle with the three glyphs hinted -->
+          <svg class="mark-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="32" cy="32" r="28" fill="#ede8dd" stroke="#2d3428" stroke-width="1.5"/>
+            <!-- Tiny spiral -->
+            <g stroke="#cc785c" fill="none" stroke-width="1.2" stroke-linecap="round">
+              <circle cx="22" cy="26" r="7"/>
+              <circle cx="22" cy="26" r="4"/>
+              <circle cx="22" cy="26" r="1.5"/>
+            </g>
+            <!-- Tiny rays -->
+            <g stroke="#4a3d7a" stroke-width="1.2" stroke-linecap="round">
+              <line x1="44" y1="24" x2="49" y2="18"/>
+              <line x1="44" y1="24" x2="51" y2="24"/>
+              <line x1="44" y1="24" x2="49" y2="30"/>
+              <line x1="44" y1="24" x2="42" y2="32"/>
+            </g>
+            <!-- Tiny wave -->
+            <path d="M 18 42 Q 32 52 46 42" stroke="#4a5c28" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span class="mark-text"><span class="light">Aina</span><span class="bold">Dara</span></span>
+        </a>
+
+        <nav>
+          <ul>
+            <li><a href="#projects">Work</a></li>
+            <li><a href="/notes/">Notes</a></li>
+          </ul>
+        </nav>
+
+        <div class="controls">
+          <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+            <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5"/>
+              <line x1="12" y1="2" x2="12" y2="4"/>
+              <line x1="12" y1="20" x2="12" y2="22"/>
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+              <line x1="2" y1="12" x2="4" y2="12"/>
+              <line x1="20" y1="12" x2="22" y2="12"/>
+              <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/>
+              <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>
+            </svg>
+            <svg class="theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         HERO
+         ============================================================ -->
+    <section class="hero">
+      <div class="hero-text">
+        <div class="hero-eyebrow reveal reveal-2">AinaDara — Clinical pharmacy, in code</div>
+        <h1 class="reveal reveal-2">
+          Pharmacy tools, learning<br>
+          material, working notes.<br>
+          And the <em>occasional</em><br>
+          rabbit hole.
+        </h1>
+        <p class="hero-lede reveal reveal-3">
+          Therapeutic drug monitoring calculators. A BCPS learning hub.
+          An LLM-assisted reasoning layer for the ICU. Working notes on
+          whatever else has my attention. Built deliberately, tested
+          rigorously, with healthy confidence intervals.
+        </p>
+      </div>
+
+      <div class="hero-logo reveal reveal-3">
+        <!-- Full logo, scaled responsively -->
+        <svg viewBox="100 80 480 440" xmlns="http://www.w3.org/2000/svg" aria-label="AinaDara logo">
+          <circle cx="340" cy="230" r="152" fill="#ede8dd"/>
+          <circle cx="340" cy="230" r="152" fill="none" stroke="#2d3428" stroke-width="2.5"/>
+
+          <!-- Spiral -->
+          <g stroke="#cc785c" fill="none" stroke-linecap="round">
+            <circle cx="252" cy="202" r="56" stroke-width="1.5"/>
+            <circle cx="252" cy="202" r="44" stroke-width="1.8"/>
+            <circle cx="252" cy="202" r="32" stroke-width="2.0"/>
+            <circle cx="252" cy="202" r="20" stroke-width="2.2"/>
+            <circle cx="252" cy="202" r="8"  stroke-width="2.2"/>
+            <line   x1="260" y1="202" x2="272" y2="202" stroke-width="2.2"/>
+            <path   d="M 272 202 A 20 20 0 0 1 252 182" stroke-width="2.2"/>
+          </g>
+          <circle cx="252" cy="202" r="3.5" fill="#cc785c"/>
+
+          <!-- Rays -->
+          <g stroke="#4a3d7a" stroke-linecap="round">
+            <line x1="441" y1="192" x2="445" y2="141" stroke-width="2.2"/>
+            <line x1="440" y1="193" x2="476" y2="147" stroke-width="2.2"/>
+            <line x1="440" y1="195" x2="487" y2="168" stroke-width="2.2"/>
+            <line x1="441" y1="198" x2="497" y2="193" stroke-width="2.0"/>
+            <line x1="441" y1="200" x2="484" y2="218" stroke-width="2.0"/>
+            <line x1="440" y1="202" x2="474" y2="236" stroke-width="1.8"/>
+            <line x1="439" y1="204" x2="454" y2="245" stroke-width="1.8"/>
+            <line x1="435" y1="204" x2="432" y2="238" stroke-width="1.6"/>
+            <line x1="432" y1="203" x2="417" y2="229" stroke-width="1.4"/>
+            <line x1="440" y1="192" x2="455" y2="163" stroke-width="1.2"/>
+            <line x1="440" y1="194" x2="471" y2="166" stroke-width="1.2"/>
+            <line x1="441" y1="197" x2="477" y2="186" stroke-width="1.2"/>
+            <line x1="441" y1="199" x2="475" y2="204" stroke-width="1.1"/>
+            <line x1="440" y1="201" x2="465" y2="217" stroke-width="1.0"/>
+            <line x1="439" y1="203" x2="453" y2="225" stroke-width="0.9"/>
+            <line x1="436" y1="204" x2="439" y2="226" stroke-width="0.8"/>
+          </g>
+          <circle cx="435" cy="198" r="4" fill="#4a3d7a"/>
+
+          <!-- Smile waves -->
+          <path d="M 208 292 Q 340 402 472 292" fill="none" stroke="#4a5c28" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M 222 306 Q 340 410 458 306" fill="none" stroke="#4a5c28" stroke-width="2.0" stroke-linecap="round" opacity="0.68"/>
+          <path d="M 236 319 Q 340 416 444 319" fill="none" stroke="#4a5c28" stroke-width="1.4" stroke-linecap="round" opacity="0.38"/>
+          <circle cx="340" cy="270" r="3.5" fill="#cc785c" opacity="0.45"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         ORNAMENT — wave motif from logo as section punctuation
+         ============================================================ -->
+    <div class="ornament" aria-hidden="true">
+      <svg viewBox="0 0 96 28" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 6 16 Q 18 4 30 16 T 54 16 T 78 16 T 92 16"
+              stroke="currentColor" fill="none"
+              stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 10 22 Q 22 12 34 22 T 58 22 T 80 22"
+              stroke="currentColor" fill="none"
+              stroke-width="0.8" stroke-linecap="round" opacity="0.3"/>
+        <circle cx="48" cy="9" r="1.6" fill="currentColor" opacity="0.7"/>
+      </svg>
+    </div>
+
+    <!-- ============================================================
+         NOW / CURRENTLY
+         ============================================================ -->
+    <section class="now">
+      <div class="now-inner">
+        <span class="now-label"><span class="now-pulse"></span>Currently · May '26</span>
+        <p class="now-text">
+          Phase 2 of the vanc tool: Bayesian dosing with Buelga and Goti
+          priors. Sketching the BCPS hub. The ICU layer is still in the
+          napkin phase. Notes are open.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PROJECTS
+         ============================================================ -->
+    <section class="projects" id="projects">
+      <div class="section-head">
+        <h2>In the workshop</h2>
+        <span class="count">Four threads</span>
+      </div>
+
+      <div class="project-grid">
+
+        <!-- Vanco — spiral glyph (precision, inward focus) -->
+        <a class="project" href="/vanco/">
+          <div class="project-head">
+            <svg class="project-glyph" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g stroke="#cc785c" fill="none" stroke-linecap="round">
+                <circle cx="32" cy="32" r="22" stroke-width="1.2"/>
+                <circle cx="32" cy="32" r="16" stroke-width="1.4"/>
+                <circle cx="32" cy="32" r="10" stroke-width="1.6"/>
+                <circle cx="32" cy="32" r="4"  stroke-width="1.8"/>
+              </g>
+              <circle cx="32" cy="32" r="1.8" fill="#cc785c"/>
+            </svg>
+            <span class="project-status live">Phase 1 live</span>
+          </div>
+          <h3 class="project-title">Vancomycin TDM</h3>
+          <p class="project-desc">
+            AUC-first vancomycin dosing for generalist pharmacists.
+            Built around the cases textbooks skim — trough-AUC divergence,
+            roughly one patient in three.
+          </p>
+          <span class="project-arrow">Open the calculator <span class="arrow">→</span></span>
+        </a>
+
+        <!-- BCPS — book / learning glyph -->
+        <a class="project" href="/bcps/">
+          <div class="project-head">
+            <svg class="project-glyph" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g stroke="#4a5c28" fill="none" stroke-linecap="round" stroke-width="1.5">
+                <path d="M 16 18 L 16 48 L 32 44 L 48 48 L 48 18 L 32 14 Z"/>
+                <line x1="32" y1="14" x2="32" y2="44"/>
+                <line x1="22" y1="24" x2="28" y2="22.5"/>
+                <line x1="22" y1="30" x2="28" y2="28.5"/>
+                <line x1="36" y1="22.5" x2="42" y2="24"/>
+                <line x1="36" y1="28.5" x2="42" y2="30"/>
+              </g>
+            </svg>
+            <span class="project-status">In progress</span>
+          </div>
+          <h3 class="project-title">BCPS Learning Hub</h3>
+          <p class="project-desc">
+            A learning hub built around how the BCPS actually thinks.
+            Reasoning drills, high-yield patterns, and the threads
+            textbooks leave hanging.
+          </p>
+          <span class="project-arrow">Preview <span class="arrow">→</span></span>
+        </a>
+
+        <!-- ICU — rays glyph (reasoning radiating outward) -->
+        <a class="project" href="/icu/">
+          <div class="project-head">
+            <svg class="project-glyph" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g stroke="#4a3d7a" stroke-linecap="round" fill="none">
+                <line x1="32" y1="32" x2="32" y2="14" stroke-width="1.8"/>
+                <line x1="32" y1="32" x2="44" y2="20" stroke-width="1.6"/>
+                <line x1="32" y1="32" x2="50" y2="32" stroke-width="1.6"/>
+                <line x1="32" y1="32" x2="44" y2="44" stroke-width="1.4"/>
+                <line x1="32" y1="32" x2="32" y2="50" stroke-width="1.4"/>
+                <line x1="32" y1="32" x2="20" y2="44" stroke-width="1.2"/>
+                <line x1="32" y1="32" x2="14" y2="32" stroke-width="1.2"/>
+                <line x1="32" y1="32" x2="20" y2="20" stroke-width="1.4"/>
+              </g>
+              <circle cx="32" cy="32" r="2.5" fill="#4a3d7a"/>
+            </svg>
+            <span class="project-status">In progress</span>
+          </div>
+          <h3 class="project-title">Critical Care Reasoning</h3>
+          <p class="project-desc">
+            An LLM-assisted reasoning layer for ICU pharmacotherapy.
+            Built around bedside questions, grounded in references,
+            honest about what it doesn't know.
+          </p>
+          <span class="project-arrow">Watch this space <span class="arrow">→</span></span>
+        </a>
+
+        <!-- Notes — wave glyph (flow, synthesis) -->
+        <a class="project" href="/notes/">
+          <div class="project-head">
+            <svg class="project-glyph" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g fill="none" stroke-linecap="round">
+                <path d="M 12 24 Q 32 38 52 24" stroke="#2d3428" stroke-width="1.8"/>
+                <path d="M 14 34 Q 32 46 50 34" stroke="#4a5c28" stroke-width="1.5" opacity="0.7"/>
+                <path d="M 16 42 Q 32 52 48 42" stroke="#cc785c" stroke-width="1.2" opacity="0.55"/>
+              </g>
+            </svg>
+            <span class="project-status">Open</span>
+          </div>
+          <h3 class="project-title">Notes &amp; Lab</h3>
+          <p class="project-desc">
+            Working notes on pharmacotherapy, vibe coding, finance,
+            and whatever else has my attention. Written for me first,
+            published because why not.
+          </p>
+          <span class="project-arrow">Read along <span class="arrow">→</span></span>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ============================================================
+         ORNAMENT — second wave punctuation before footer
+         ============================================================ -->
+    <div class="ornament" aria-hidden="true">
+      <svg viewBox="0 0 96 28" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 6 16 Q 18 4 30 16 T 54 16 T 78 16 T 92 16"
+              stroke="currentColor" fill="none"
+              stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+        <path d="M 10 22 Q 22 12 34 22 T 58 22 T 80 22"
+              stroke="currentColor" fill="none"
+              stroke-width="0.8" stroke-linecap="round" opacity="0.3"/>
+        <circle cx="48" cy="9" r="1.6" fill="currentColor" opacity="0.7"/>
+      </svg>
+    </div>
+
+    <!-- ============================================================
+         FOOTER
+         ============================================================ -->
+    <footer>
+      <div class="footer-row">
+        <div class="footer-mark"><span style="font-weight: 300;">Aina</span><span style="font-weight: 700;">Dara</span></div>
+        <div class="footer-meta">© 2026 · A clinical pharmacy workshop · <a href="mailto:hello@ainadara.com" style="color: inherit; text-decoration: underline; text-decoration-color: var(--terracotta);">hello@ainadara.com</a></div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    /* Theme toggle */
+    (function() {
+      const toggle = document.getElementById('theme-toggle');
+      if (!toggle) return;
+      toggle.addEventListener('click', () => {
+        document.documentElement.classList.add('theme-transitioning');
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          document.documentElement.removeAttribute('data-theme');
+          try { localStorage.setItem('ainadara-theme', 'light'); } catch (e) {}
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          try { localStorage.setItem('ainadara-theme', 'dark'); } catch (e) {}
+        }
+        setTimeout(() => {
+          document.documentElement.classList.remove('theme-transitioning');
+        }, 400);
+      });
+    })();
+  </script>
+
+</body>
+</html>

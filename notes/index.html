@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes — AinaDara</title>
+  <meta name="description" content="Working notes on pharmacotherapy, vibe coding, finance, and whatever else has my attention." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="alternate" type="application/rss+xml" title="AinaDara — Notes" href="./feed.xml" />
+
+  <!-- Theme init — synchronous, prevents FOUC on dark-mode users -->
+  <script>
+    (function() {
+      try {
+        const stored = localStorage.getItem('ainadara-theme');
+        if (stored === 'dark' || (!stored && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@13/marked.min.js"></script>
+
+  <style>
+    /* ============================================================
+       Design tokens — shared with landing page
+       ============================================================ */
+    :root {
+      --paper:        #faf5ed;
+      --paper-deep:   #f2ecdf;
+      --paper-edge:   #e8e0d0;
+      --ink:          #2d3428;
+      --ink-soft:     #5a6151;
+      --ink-faint:    #8a8e80;
+      --terracotta:   #cc785c;
+      --terracotta-q: #e0a98c;
+      --purple:       #4a3d7a;
+      --moss:         #4a5c28;
+      --rule:         rgba(45, 52, 40, 0.10);
+      --measure:      62ch;
+      --gutter:       clamp(1.5rem, 4vw, 3.5rem);
+    }
+
+    /* ============================================================
+       Dark theme — warm, low-glare, designed for late-night reading
+       ============================================================ */
+    :root[data-theme="dark"] {
+      --paper:        #1c1815;
+      --paper-deep:   #252119;
+      --paper-edge:   #322d24;
+      --ink:          #ece4d2;
+      --ink-soft:     #b8af9d;
+      --ink-faint:    #7d7666;
+      --terracotta:   #d88a6e;
+      --terracotta-q: #b56e54;
+      --purple:       #8e7dc8;
+      --moss:         #9aad68;
+      --rule:         rgba(236, 228, 210, 0.10);
+    }
+
+    /* SVG color overrides — logo/glyphs use hardcoded hex, swap to vars in dark */
+    [data-theme="dark"] svg [stroke="#cc785c"] { stroke: var(--terracotta); }
+    [data-theme="dark"] svg [fill="#cc785c"]   { fill:   var(--terracotta); }
+    [data-theme="dark"] svg [stroke="#4a3d7a"] { stroke: var(--purple); }
+    [data-theme="dark"] svg [fill="#4a3d7a"]   { fill:   var(--purple); }
+    [data-theme="dark"] svg [stroke="#4a5c28"] { stroke: var(--moss); }
+    [data-theme="dark"] svg [stroke="#2d3428"] { stroke: var(--ink-soft); }
+    [data-theme="dark"] svg [fill="#ede8dd"]   { fill:   var(--paper-deep); }
+
+    /* Smooth theme transitions (only when toggling) */
+    .theme-transitioning,
+    .theme-transitioning *,
+    .theme-transitioning *::before,
+    .theme-transitioning *::after {
+      transition: background-color 0.3s ease,
+                  color 0.3s ease,
+                  border-color 0.3s ease,
+                  fill 0.3s ease,
+                  stroke 0.3s ease !important;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Outfit', system-ui, sans-serif;
+      font-weight: 300;
+      font-size: 17px;
+      line-height: 1.6;
+      letter-spacing: 0.005em;
+      min-height: 100vh;
+
+      background-image:
+        radial-gradient(ellipse 1200px 800px at 15% 10%, rgba(204, 120, 92, 0.05), transparent 60%),
+        radial-gradient(ellipse 900px 700px at 85% 70%, rgba(74, 61, 122, 0.03), transparent 60%),
+        radial-gradient(ellipse 800px 600px at 50% 100%, rgba(74, 92, 40, 0.025), transparent 60%);
+      background-attachment: fixed;
+    }
+
+    [data-theme="dark"] body {
+      background-image:
+        radial-gradient(ellipse 1200px 800px at 15% 10%, rgba(216, 138, 110, 0.08), transparent 60%),
+        radial-gradient(ellipse 900px 700px at 85% 70%, rgba(142, 125, 200, 0.06), transparent 60%),
+        radial-gradient(ellipse 800px 600px at 50% 100%, rgba(154, 173, 104, 0.04), transparent 60%);
+    }
+
+    [data-theme="dark"] .noise-grain {
+      opacity: 0.04;
+      mix-blend-mode: screen;
+    }
+
+    ::selection { background: var(--terracotta); color: var(--paper); }
+
+    /* Paper grain */
+    .noise-grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.07;
+      mix-blend-mode: multiply;
+    }
+
+    .shell {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    /* ============================================================
+       Header
+       ============================================================ */
+    header {
+      padding: 2rem 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+    .mark {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .mark-svg { width: 32px; height: 32px; }
+    .mark-text {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.01em;
+    }
+    .mark-text .light { font-weight: 400; }
+    .mark-text .bold  { font-weight: 400; font-style: italic; }
+
+    nav ul {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+    nav a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.2s ease;
+      position: relative;
+    }
+    nav a:hover { color: var(--terracotta); }
+    nav a.current { color: var(--terracotta); }
+
+    /* Header controls group */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    /* Theme toggle button */
+    .theme-toggle {
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 0;
+      cursor: pointer;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s ease, border-color 0.2s ease;
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+    .theme-toggle:hover {
+      color: var(--terracotta);
+      border-color: var(--terracotta-q);
+    }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .theme-icon-light { display: none; }
+    .theme-icon-dark  { display: block; }
+    [data-theme="dark"] .theme-icon-light { display: block; }
+    [data-theme="dark"] .theme-icon-dark  { display: none; }
+
+    /* ============================================================
+       Notes hero
+       ============================================================ */
+    .notes-hero {
+      padding: clamp(2rem, 5vw, 4rem) 0 clamp(1.5rem, 3vw, 2.5rem);
+    }
+    .notes-hero-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .notes-hero-eyebrow::before {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: var(--terracotta);
+    }
+    .notes-hero h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      margin-bottom: 1.25rem;
+    }
+    .notes-hero h1 em {
+      font-style: italic;
+      color: var(--terracotta);
+    }
+    .notes-hero-lede {
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      max-width: 56ch;
+      font-weight: 300;
+    }
+
+    /* ============================================================
+       Search bar
+       ============================================================ */
+    .search-bar {
+      position: relative;
+      margin: 1rem 0 0;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      padding: 1rem 0;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .search-icon {
+      color: var(--ink-faint);
+      flex-shrink: 0;
+    }
+    .search-input {
+      flex: 1;
+      padding: 0.6rem 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      color: var(--ink);
+      font-weight: 300;
+      letter-spacing: 0.005em;
+    }
+    .search-input::placeholder {
+      color: var(--ink-faint);
+    }
+    .search-count {
+      font-size: 0.82rem;
+      color: var(--ink-faint);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border: 1px solid var(--paper-edge);
+      border-radius: 3px;
+      color: var(--ink-faint);
+      background: var(--paper-deep);
+      font-weight: 500;
+    }
+
+    /* ============================================================
+       Tag filter strip
+       ============================================================ */
+    .tag-filter {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 0 0.5rem;
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+    .tag-filter[hidden] { display: none; }
+    .tag-filter .active-tag {
+      background: var(--terracotta);
+      color: var(--paper);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+    }
+    .tag-filter button {
+      background: none;
+      border: none;
+      color: var(--ink-soft);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.25rem 0;
+      text-decoration: underline;
+      text-decoration-color: var(--terracotta);
+      text-underline-offset: 3px;
+      font-family: inherit;
+    }
+    .tag-filter button:hover { color: var(--terracotta); }
+
+    /* ============================================================
+       Notes list
+       ============================================================ */
+    .notes-list {
+      padding: 0.5rem 0 4rem;
+    }
+    .note-card {
+      display: block;
+      padding: 1.75rem 0;
+      border-bottom: 1px solid var(--rule);
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      transition: padding-left 0.25s ease;
+    }
+    .note-card:hover {
+      padding-left: 0.5rem;
+    }
+    .note-card:hover .note-title {
+      color: var(--terracotta);
+    }
+    .note-card:last-child { border-bottom: none; }
+
+    .note-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .note-date {
+      font-size: 0.74rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .note-tags {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.72rem;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(204, 120, 92, 0.1);
+      color: var(--terracotta);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .tag {
+      background: rgba(216, 138, 110, 0.14);
+    }
+    .tag:hover {
+      background: var(--terracotta);
+      color: var(--paper);
+    }
+    .note-title {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: 1.55rem;
+      line-height: 1.25;
+      letter-spacing: -0.005em;
+      margin: 0.25rem 0 0.6rem;
+      transition: color 0.2s ease;
+    }
+    .note-title mark {
+      background: rgba(204, 120, 92, 0.25);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+    .note-excerpt {
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      max-width: 70ch;
+    }
+    .note-excerpt mark {
+      background: rgba(204, 120, 92, 0.25);
+      color: inherit;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* ============================================================
+       Empty / loading / error states
+       ============================================================ */
+    .empty, .loading {
+      text-align: center;
+      padding: 3rem 0;
+      color: var(--ink-faint);
+      font-size: 0.95rem;
+    }
+    .empty p { margin-bottom: 0.5rem; }
+    .empty-aside { font-style: italic; font-size: 0.88rem; }
+    .loading { font-style: italic; }
+
+    /* ============================================================
+       Reading view
+       ============================================================ */
+    .read-view {
+      padding: clamp(2rem, 5vw, 4rem) 0 clamp(4rem, 8vw, 7rem);
+    }
+    .read-view[hidden] { display: none; }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--terracotta);
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 2.5rem;
+      transition: transform 0.2s ease;
+      font-weight: 500;
+    }
+    .back-link:hover {
+      transform: translateX(-3px);
+    }
+
+    .read-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .read-title {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(1.9rem, 4vw, 2.8rem);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      margin-bottom: 2.5rem;
+    }
+
+    /* ============================================================
+       Prose (rendered markdown)
+       ============================================================ */
+    .prose {
+      max-width: 62ch;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--ink);
+    }
+    .prose p { margin-bottom: 1.25rem; }
+    .prose h2 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: 1.55rem;
+      line-height: 1.2;
+      margin: 2.5rem 0 1rem;
+      letter-spacing: -0.005em;
+    }
+    .prose h3 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-weight: 400;
+      font-size: 1.25rem;
+      line-height: 1.3;
+      margin: 2rem 0 0.75rem;
+    }
+    .prose h4 {
+      font-weight: 500;
+      font-size: 0.9rem;
+      margin: 1.75rem 0 0.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+    }
+    .prose ul, .prose ol {
+      margin: 0 0 1.5rem 1.5rem;
+    }
+    .prose li {
+      margin-bottom: 0.4rem;
+    }
+    .prose a {
+      color: var(--terracotta);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      transition: opacity 0.2s ease;
+    }
+    .prose a:hover { opacity: 0.7; }
+    .prose strong { font-weight: 600; }
+    .prose em { font-style: italic; }
+    .prose blockquote {
+      border-left: 3px solid var(--terracotta);
+      padding-left: 1.25rem;
+      margin: 1.5rem 0;
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+    .prose blockquote p:last-child { margin-bottom: 0; }
+    .prose code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      background: var(--paper-deep);
+      padding: 0.12em 0.4em;
+      border-radius: 3px;
+      border: 1px solid var(--paper-edge);
+    }
+    .prose pre {
+      background: var(--paper-deep);
+      border: 1px solid var(--paper-edge);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+    .prose pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+      color: var(--ink);
+    }
+    .prose hr {
+      border: none;
+      border-top: 1px solid var(--rule);
+      margin: 2.5rem 0;
+    }
+    .prose img {
+      max-width: 100%;
+      border-radius: 4px;
+      margin: 1.5rem 0;
+    }
+
+    /* ============================================================
+       Footer
+       ============================================================ */
+    footer {
+      border-top: 1px solid var(--rule);
+      padding: 2rem 0 3rem;
+      margin-top: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-mark {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 1rem;
+      color: var(--ink-soft);
+    }
+    .footer-meta {
+      font-size: 0.82rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.04em;
+    }
+    .footer-meta a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: var(--terracotta);
+      text-underline-offset: 3px;
+    }
+
+    /* ============================================================
+       Animations
+       ============================================================ */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @media (max-width: 600px) {
+      nav ul { gap: 1rem; }
+      nav a { font-size: 0.8rem; }
+      .search-bar { padding: 0.75rem 0; gap: 0.65rem; }
+      .search-input { font-size: 1rem; }
+      .kbd { display: none; }
+      .note-title { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Paper grain noise overlay -->
+  <svg class="noise-grain" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <filter id="paper-noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" seed="3"/>
+      <feColorMatrix values="0 0 0 0 0.18
+                             0 0 0 0 0.21
+                             0 0 0 0 0.16
+                             0 0 0 0.8 0"/>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#paper-noise)"/>
+  </svg>
+
+  <div class="shell">
+
+    <header>
+      <a class="mark" href="../" aria-label="AinaDara home">
+        <svg class="mark-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" fill="#ede8dd" stroke="#2d3428" stroke-width="1.5"/>
+          <g stroke="#cc785c" fill="none" stroke-width="1.2" stroke-linecap="round">
+            <circle cx="22" cy="26" r="7"/>
+            <circle cx="22" cy="26" r="4"/>
+            <circle cx="22" cy="26" r="1.5"/>
+          </g>
+          <g stroke="#4a3d7a" stroke-width="1.2" stroke-linecap="round">
+            <line x1="44" y1="24" x2="49" y2="18"/>
+            <line x1="44" y1="24" x2="51" y2="24"/>
+            <line x1="44" y1="24" x2="49" y2="30"/>
+            <line x1="44" y1="24" x2="42" y2="32"/>
+          </g>
+          <path d="M 18 42 Q 32 52 46 42" stroke="#4a5c28" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        </svg>
+        <span class="mark-text"><span class="light">Aina</span><span class="bold">Dara</span></span>
+      </a>
+
+      <nav>
+        <ul>
+          <li><a href="../#projects">Work</a></li>
+          <li><a href="./" class="current">Notes</a></li>
+        </ul>
+      </nav>
+
+      <div class="controls">
+        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5"/>
+            <line x1="12" y1="2" x2="12" y2="4"/>
+            <line x1="12" y1="20" x2="12" y2="22"/>
+            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/>
+            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/>
+            <line x1="2" y1="12" x2="4" y2="12"/>
+            <line x1="20" y1="12" x2="22" y2="12"/>
+            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/>
+            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>
+          </svg>
+          <svg class="theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         LIST VIEW
+         ============================================================ -->
+    <section id="list-view">
+
+      <div class="notes-hero">
+        <div class="notes-hero-eyebrow">Notes &amp; Lab</div>
+        <h1>Working notes, <em>open</em> for revision.</h1>
+        <p class="notes-hero-lede">
+          Pharmacotherapy, vibe coding, finance, learning out loud.
+          Written for me first, published because why not. Search below
+          or browse chronologically.
+        </p>
+      </div>
+
+      <div class="search-bar">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="search" class="search-input" placeholder="Search title, body, or tags…" autocomplete="off" />
+        <span class="search-count" id="result-count"></span>
+        <span class="kbd">/</span>
+      </div>
+
+      <div class="tag-filter" id="tag-filter" hidden>
+        <span>Filtering by</span>
+        <span class="active-tag" id="active-tag"></span>
+        <button id="clear-filter">clear ×</button>
+      </div>
+
+      <div class="notes-list" id="notes-list">
+        <div class="loading">Loading notes…</div>
+      </div>
+
+    </section>
+
+    <!-- ============================================================
+         READING VIEW
+         ============================================================ -->
+    <article class="read-view" id="read-view" hidden>
+      <a href="#" class="back-link" id="back-link">← back to notes</a>
+      <div class="read-meta" id="read-meta"></div>
+      <h1 class="read-title" id="read-title"></h1>
+      <div class="prose" id="read-content"></div>
+    </article>
+
+    <footer>
+      <div class="footer-mark"><span style="font-weight: 300;">Aina</span><span style="font-weight: 700;">Dara</span> · Notes</div>
+      <div class="footer-meta">© 2026 · <a href="./feed.xml">RSS</a> · <a href="mailto:hello@ainadara.com">hello@ainadara.com</a></div>
+    </footer>
+
+  </div>
+
+  <script>
+    /* ============================================================
+       Notes app — vanilla JS, no framework
+       ============================================================ */
+    const MANIFEST_URL = './notes.json';
+    let allNotes = [];      // {file, meta, content}
+    let currentTag = null;
+    let currentSearch = '';
+
+    // DOM
+    const $listView   = document.getElementById('list-view');
+    const $readView   = document.getElementById('read-view');
+    const $notesList  = document.getElementById('notes-list');
+    const $search     = document.getElementById('search');
+    const $resultCount = document.getElementById('result-count');
+    const $tagFilter  = document.getElementById('tag-filter');
+    const $activeTag  = document.getElementById('active-tag');
+    const $clearFilter = document.getElementById('clear-filter');
+    const $backLink   = document.getElementById('back-link');
+    const $readMeta   = document.getElementById('read-meta');
+    const $readTitle  = document.getElementById('read-title');
+    const $readContent = document.getElementById('read-content');
+
+    /* ----------------------------------------------------------
+       Frontmatter parser
+       ---------------------------------------------------------- */
+    function parseFrontmatter(text) {
+      const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+      if (!match) return { meta: {}, content: text };
+
+      const meta = {};
+      const lines = match[1].split(/\r?\n/);
+      for (const line of lines) {
+        const colonIdx = line.indexOf(':');
+        if (colonIdx === -1) continue;
+        const key = line.slice(0, colonIdx).trim();
+        let value = line.slice(colonIdx + 1).trim();
+        // strip wrapping quotes
+        if ((value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'"))) {
+          value = value.slice(1, -1);
+        }
+        if (key === 'tags') {
+          value = value.replace(/^\[|\]$/g, '');
+          value = value.split(',').map(t => t.trim().replace(/['"]/g, '')).filter(Boolean);
+        }
+        meta[key] = value;
+      }
+      return { meta, content: match[2] };
+    }
+
+    /* ----------------------------------------------------------
+       Load notes
+       ---------------------------------------------------------- */
+    async function loadNotes() {
+      try {
+        const res = await fetch(MANIFEST_URL);
+        if (!res.ok) throw new Error('Manifest fetch failed (' + res.status + ')');
+        const files = await res.json();
+
+        const notes = await Promise.all(
+          files.map(async file => {
+            try {
+              const r = await fetch('./' + file);
+              if (!r.ok) return null;
+              const text = await r.text();
+              const { meta, content } = parseFrontmatter(text);
+              return { file, meta, content };
+            } catch { return null; }
+          })
+        );
+
+        allNotes = notes
+          .filter(Boolean)
+          .sort((a, b) => (b.meta.date || '').localeCompare(a.meta.date || ''));
+
+        render();
+
+        // Direct-link support: ?n=filename.md
+        const params = new URLSearchParams(location.search);
+        if (params.has('n')) {
+          openNote(params.get('n'));
+        }
+      } catch (err) {
+        $notesList.innerHTML = `
+          <div class="empty">
+            <p>Couldn't load notes.</p>
+            <p class="empty-aside">${escapeHtml(err.message)} — make sure you're running a local server (browsers block fetch on file://).</p>
+          </div>
+        `;
+      }
+    }
+
+    /* ----------------------------------------------------------
+       Filter
+       ---------------------------------------------------------- */
+    function getFilteredNotes() {
+      return allNotes.filter(note => {
+        if (currentTag) {
+          const tags = note.meta.tags || [];
+          if (!tags.includes(currentTag)) return false;
+        }
+        if (currentSearch) {
+          const q = currentSearch.toLowerCase();
+          const title = (note.meta.title || '').toLowerCase();
+          const tags = (note.meta.tags || []).join(' ').toLowerCase();
+          const content = note.content.toLowerCase();
+          if (!title.includes(q) && !tags.includes(q) && !content.includes(q)) {
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    /* ----------------------------------------------------------
+       Render list
+       ---------------------------------------------------------- */
+    function render() {
+      const filtered = getFilteredNotes();
+
+      // Result count
+      if (allNotes.length === 0) {
+        $resultCount.textContent = '';
+      } else if (filtered.length === allNotes.length) {
+        $resultCount.textContent = `${allNotes.length} ${allNotes.length === 1 ? 'note' : 'notes'}`;
+      } else {
+        $resultCount.textContent = `${filtered.length} of ${allNotes.length}`;
+      }
+
+      // Empty states
+      if (filtered.length === 0) {
+        $notesList.innerHTML = allNotes.length === 0
+          ? `<div class="empty">
+               <p>No notes yet.</p>
+               <p class="empty-aside">First entry coming soon.</p>
+             </div>`
+          : `<div class="empty">
+               <p>Nothing matches that.</p>
+               <p class="empty-aside">Try a different search or clear the filter.</p>
+             </div>`;
+        return;
+      }
+
+      $notesList.innerHTML = filtered.map(note => {
+        const titleRaw = note.meta.title || note.file.replace('.md', '');
+        const title = highlightMatch(escapeHtml(titleRaw), currentSearch);
+        const date = formatDate(note.meta.date);
+        const excerpt = makeExcerpt(note.content, currentSearch);
+        const tagsHtml = (note.meta.tags || [])
+          .map(t => `<span class="tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`)
+          .join('');
+
+        return `
+          <a class="note-card fade-in" href="?n=${encodeURIComponent(note.file)}" data-file="${escapeHtml(note.file)}">
+            <div class="note-meta">
+              <span class="note-date">${date}</span>
+              <span class="note-tags">${tagsHtml}</span>
+            </div>
+            <h2 class="note-title">${title}</h2>
+            <p class="note-excerpt">${excerpt}</p>
+          </a>
+        `;
+      }).join('');
+
+      // Tag clicks (don't propagate to card)
+      $notesList.querySelectorAll('.tag').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          setTag(el.dataset.tag);
+        });
+      });
+
+      // Note card clicks
+      $notesList.querySelectorAll('.note-card').forEach(el => {
+        el.addEventListener('click', e => {
+          // Allow cmd/ctrl+click to open in new tab via natural href
+          if (e.metaKey || e.ctrlKey) return;
+          e.preventDefault();
+          openNote(el.dataset.file);
+        });
+      });
+    }
+
+    /* ----------------------------------------------------------
+       Reading view
+       ---------------------------------------------------------- */
+    function openNote(file) {
+      const note = allNotes.find(n => n.file === file);
+      if (!note) return;
+
+      const params = new URLSearchParams();
+      params.set('n', file);
+      history.pushState({ note: file }, '', '?' + params.toString());
+
+      $readTitle.textContent = note.meta.title || file.replace('.md', '');
+      const date = formatDate(note.meta.date);
+      const tagsHtml = (note.meta.tags || [])
+        .map(t => `<span class="tag" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`)
+        .join('');
+      $readMeta.innerHTML = `
+        <span class="note-date">${date}</span>
+        <span class="note-tags">${tagsHtml}</span>
+      `;
+      $readMeta.querySelectorAll('.tag').forEach(el => {
+        el.addEventListener('click', e => {
+          e.preventDefault();
+          closeNote();
+          setTag(el.dataset.tag);
+        });
+      });
+
+      $readContent.innerHTML = marked.parse(note.content);
+
+      $listView.hidden = true;
+      $readView.hidden = false;
+      window.scrollTo({ top: 0 });
+      document.title = `${$readTitle.textContent} — AinaDara`;
+    }
+
+    function closeNote() {
+      history.pushState({}, '', location.pathname);
+      $readView.hidden = true;
+      $listView.hidden = false;
+      document.title = 'Notes — AinaDara';
+    }
+
+    /* ----------------------------------------------------------
+       Tag filter
+       ---------------------------------------------------------- */
+    function setTag(tag) {
+      currentTag = tag;
+      $activeTag.textContent = tag;
+      $tagFilter.hidden = false;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearTag() {
+      currentTag = null;
+      $tagFilter.hidden = true;
+      render();
+    }
+
+    /* ----------------------------------------------------------
+       Helpers
+       ---------------------------------------------------------- */
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function formatDate(d) {
+      if (!d) return '—';
+      const date = new Date(d);
+      if (isNaN(date)) return String(d);
+      return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function makeExcerpt(content, query) {
+      let text = content
+        .replace(/^---[\s\S]*?---\s*/m, '')  // strip any leftover frontmatter
+        .replace(/^#+\s+/gm, '')
+        .replace(/[*_`~]/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/\n+/g, ' ')
+        .trim();
+
+      if (query) {
+        const q = query.toLowerCase();
+        const idx = text.toLowerCase().indexOf(q);
+        if (idx >= 0) {
+          const start = Math.max(0, idx - 60);
+          const end = Math.min(text.length, idx + query.length + 120);
+          let excerpt = text.slice(start, end);
+          if (start > 0) excerpt = '…' + excerpt;
+          if (end < text.length) excerpt = excerpt + '…';
+          return highlightMatch(escapeHtml(excerpt), query);
+        }
+      }
+
+      const max = 180;
+      if (text.length > max) text = text.slice(0, max).trim() + '…';
+      return escapeHtml(text);
+    }
+
+    function highlightMatch(text, query) {
+      if (!query) return text;
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+    }
+
+    /* ----------------------------------------------------------
+       Event bindings
+       ---------------------------------------------------------- */
+    $search.addEventListener('input', e => {
+      currentSearch = e.target.value.trim();
+      render();
+    });
+
+    $clearFilter.addEventListener('click', clearTag);
+
+    $backLink.addEventListener('click', e => {
+      e.preventDefault();
+      closeNote();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+      // "/" focuses search when not already in an input
+      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+        e.preventDefault();
+        $search.focus();
+      }
+      // ESC: close note, or clear search if focused
+      if (e.key === 'Escape') {
+        if (!$readView.hidden) {
+          closeNote();
+        } else if (document.activeElement === $search) {
+          $search.value = '';
+          currentSearch = '';
+          render();
+          $search.blur();
+        }
+      }
+    });
+
+    // Browser back/forward
+    window.addEventListener('popstate', () => {
+      const params = new URLSearchParams(location.search);
+      if (params.has('n')) {
+        openNote(params.get('n'));
+      } else {
+        $readView.hidden = true;
+        $listView.hidden = false;
+        document.title = 'Notes — AinaDara';
+      }
+    });
+
+    // Init
+    loadNotes();
+
+    /* ----------------------------------------------------------
+       Theme toggle
+       ---------------------------------------------------------- */
+    (function() {
+      const toggle = document.getElementById('theme-toggle');
+      if (!toggle) return;
+      toggle.addEventListener('click', () => {
+        document.documentElement.classList.add('theme-transitioning');
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          document.documentElement.removeAttribute('data-theme');
+          try { localStorage.setItem('ainadara-theme', 'light'); } catch (e) {}
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          try { localStorage.setItem('ainadara-theme', 'dark'); } catch (e) {}
+        }
+        setTimeout(() => {
+          document.documentElement.classList.remove('theme-transitioning');
+        }, 400);
+      });
+    })();
+  </script>
+</body>
+</html>
