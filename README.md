@@ -18,15 +18,20 @@ Kept for the history rather than deleted.
 | [cable.ainadara.com](https://cable.ainadara.com) | Interdimensional Cable |
 | [fitness.ainadara.com](https://fitness.ainadara.com) | training, logging, fuelling |
 
-The design system — tokens, type, voice — is not in this repository either; it
-lives in `mission-control` under `domains/ainadara/`.
-
-## What is still here
+## What is still here, and why it is worth keeping
 
 ```
-index.html   the original landing page
+CLAUDE.md    the original brand brief — where the name comes from, the voice,
+             the first write-up of the palette and type
+index.html   the original landing page, and the first implementation of that palette
 notes/       a search-first markdown notebook with an RSS feed
 dev.sh       a local server for the above
 ```
 
-Both still run, and neither has been touched since the split.
+`CLAUDE.md` is the reason this repository is archived rather than deleted: the
+design system the rest of the estate uses was ported out of here. The
+maintained version of that standard now lives in `mission-control` under
+`domains/ainadara/`, and where the two disagree, that one wins — but this is
+where it was first written down.
+
+The site itself still runs locally and has not been touched since the split.
