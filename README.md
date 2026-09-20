@@ -1,43 +1,32 @@
 # AinaDara
 
-> Clinical pharmacy, in code. Tools, learning material, working notes.
+> **Archived.** This was the first AinaDara site — one repository holding the
+> landing page and a notes section, with `/vanco/`, `/bcps/` and `/icu/`
+> planned as folders inside it. That structure was replaced: each thread became
+> its own repository and its own subdomain. Nothing here is deployed, and
+> nothing here is maintained.
 
-A personal workshop for clinical pharmacy software, study material, and working notes — by [Olaiya Aina, PharmD](https://ainadara.com).
+Kept for the history rather than deleted.
 
-Live at **[ainadara.com](https://ainadara.com)** (once deployed).
+## Where the work actually lives
 
-## What's here
+| Now | What |
+|---|---|
+| [ainadara.com](https://ainadara.com) | the hub — `ainadara-site` |
+| [pharmacy.ainadara.com](https://pharmacy.ainadara.com) | vancomycin TDM, aminoglycosides, the infusion simulator — `pharmacy-ainadara` |
+| [learn.ainadara.com](https://learn.ainadara.com) | learning material |
+| [cable.ainadara.com](https://cable.ainadara.com) | Interdimensional Cable |
+| [fitness.ainadara.com](https://fitness.ainadara.com) | training, logging, fuelling |
 
-- **Landing page** (`/index.html`) — the home page, links to the four sections below.
-- **Notes** (`/notes/`) — search-first markdown notebook with RSS feed.
-- **Vanco** (`/vanco/`) — *pending* — AUC-first vancomycin TDM calculator, validated against 540 patients.
-- **BCPS** (`/bcps/`) — *pending* — Learning hub for the Board Certified Pharmacotherapy Specialist exam.
-- **ICU** (`/icu/`) — *pending* — LLM-assisted reasoning layer for ICU pharmacotherapy.
+The design system — tokens, type, voice — is not in this repository either; it
+lives in `mission-control` under `domains/ainadara/`.
 
-## Run locally
+## What is still here
 
-```bash
-./dev.sh
+```
+index.html   the original landing page
+notes/       a search-first markdown notebook with an RSS feed
+dev.sh       a local server for the above
 ```
 
-Then open [http://localhost:8000/](http://localhost:8000/).
-
-(Equivalent to `python3 -m http.server 8000` from the repo root. A local server is required because the notes reader uses `fetch()` to load `.md` files, which browsers block on `file://`.)
-
-## Add a note
-
-```bash
-cp notes/_template.md notes/2026-05-12-my-note.md
-$EDITOR notes/2026-05-12-my-note.md
-python3 notes/build.py
-```
-
-See `notes/_README.md` for details.
-
-## Tech stack
-
-Vanilla HTML, CSS, JS. No build step except a small Python script for regenerating the notes manifest and RSS feed. Hosted on Cloudflare Pages, source on GitHub.
-
-For full project context — design system, voice guidelines, conventions — see [`CLAUDE.md`](./CLAUDE.md).
-
-For first-time setup (domain, GitHub, Cloudflare Pages) see [`SETUP.md`](./SETUP.md).
+Both still run, and neither has been touched since the split.
