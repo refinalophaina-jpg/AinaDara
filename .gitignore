@@ -25,3 +25,9 @@ venv/
 
 # Drafts (these are tracked by intention — see notes/_README.md)
 # notes/draft-*.md  ← intentionally tracked so drafts sync across machines
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
